@@ -37,7 +37,3 @@ npm run test:unit
 ```
 
 Then add the **Youth Summary** component to the Account record page in the Lightning App Builder, with the visibility filter `Is Person Account = True`, and assign the `Northgate_Staff` permission set.
-
-## Not built
-
-The optional match rule (refusing a mentor match when the mentor is not eligible) is designed but not built: a complete, tested youth summary came first.
