@@ -1,0 +1,39 @@
+.spinner-holder {
+    position: relative;
+    min-height: 4rem;
+}
+
+/* Grey section header with an icon, like "Volunteer screening" on the Details tab. */
+.section-title {
+    border-radius: 0.25rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+}
+
+/* At-a-glance strip, in the style of the record highlights panel. */
+.glance {
+    border: 1px solid var(--slds-g-color-border-base-1, #e5e5e5);
+    border-radius: 0.25rem;
+    padding: 0.5rem 0.25rem;
+}
+
+.glance-item {
+    padding: 0.25rem 0.75rem;
+}
+
+.glance-value {
+    font-weight: 700;
+    font-size: 0.9375rem;
+    margin-top: 0.125rem;
+}
+
+.empty-state {
+    color: var(--slds-g-color-neutral-base-50, #747474);
+    padding: 0.25rem 0.5rem;
+}
+
+/* The person's own role tags, under the card title. */
+.person-tags lightning-badge {
+    margin-right: 0.25rem;
+}

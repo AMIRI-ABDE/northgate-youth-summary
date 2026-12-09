@@ -1,0 +1,244 @@
+<template>
+    <lightning-card title="Youth summary" icon-name="standard:person_account">
+        <div class="slds-var-p-horizontal_medium slds-var-p-bottom_small">
+            <template lwc:if={isLoading}>
+                <div class="spinner-holder">
+                    <lightning-spinner alternative-text="Loading the youth summary" size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:elseif={errorMessage}>
+                <div class="slds-scoped-notification slds-media slds-media_center slds-theme_error" role="alert">
+                    <div class="slds-media__figure">
+                        <lightning-icon icon-name="utility:error" size="x-small" variant="inverse" alternative-text="Error"></lightning-icon>
+                    </div>
+                    <div class="slds-media__body">{errorMessage}</div>
+                </div>
+            </template>
+
+            <template lwc:else>
+                <!-- Who this person is: Youth, Guardian, Mentor (Mentor only with a Cleared check) -->
+                <template lwc:if={hasPersonTags}>
+                    <div class="person-tags slds-var-m-bottom_small">
+                        <span class="slds-assistive-text">Role:</span>
+                        <template for:each={summary.personTags} for:item="tag">
+                            <lightning-badge key={tag} label={tag} class="slds-badge_inverse"></lightning-badge>
+                        </template>
+                    </div>
+                </template>
+
+                <template lwc:if={summary.isEnrolled}>
+                    <!-- Warning first: a problem is the first thing anyone sees -->
+                    <template lwc:if={summary.mentor.showMeetingWarning}>
+                        <div class="slds-scoped-notification slds-media slds-media_center slds-theme_warning slds-var-m-bottom_small" role="status">
+                            <div class="slds-media__figure">
+                                <lightning-icon icon-name="utility:warning" size="x-small" alternative-text="Warning"></lightning-icon>
+                            </div>
+                            <div class="slds-media__body">{summary.mentor.meetingWarning}</div>
+                        </div>
+                    </template>
+
+                    <!-- At a glance: three facts, in the style of the record highlights panel -->
+                    <div class="glance slds-grid slds-wrap slds-var-m-bottom_small">
+                        <div class="glance-item slds-col slds-size_1-of-1 slds-small-size_1-of-3">
+                            <p class="slds-text-title slds-truncate">Mentor</p>
+                            <p class="glance-value slds-truncate">{glanceMentor}</p>
+                        </div>
+                        <div class="glance-item slds-col slds-size_1-of-1 slds-small-size_1-of-3">
+                            <p class="slds-text-title slds-truncate">Last meeting</p>
+                            <p class="glance-value slds-truncate">{glanceLastMeeting}</p>
+                        </div>
+                        <div class="glance-item slds-col slds-size_1-of-1 slds-small-size_1-of-3">
+                            <p class="slds-text-title slds-truncate">Last Saturday</p>
+                            <p class="glance-value slds-truncate">{glanceLastSaturday}</p>
+                        </div>
+                    </div>
+                </template>
+
+                <lightning-layout multiple-rows pull-to-boundary="small">
+                    <!-- Programs: always shown -->
+                    <lightning-layout-item size="12" large-device-size="6" padding="around-small">
+                        <section>
+                            <h3 class="slds-section__title slds-theme_shade section-title">
+                                <lightning-icon icon-name="utility:education" size="x-small" class="slds-var-m-horizontal_x-small" alternative-text=""></lightning-icon>
+                                <span class="slds-truncate">Programs</span>
+                            </h3>
+                            <template lwc:if={summary.isEnrolled}>
+                                <ul class="slds-has-dividers_bottom-space">
+                                    <template for:each={enrollments} for:item="enrollment">
+                                        <li key={enrollment.key} class="slds-item">
+                                            <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                                                <span class="slds-text-title_bold">{enrollment.programName}</span>
+                                                <lightning-badge label={enrollment.status} class={enrollment.badgeClass}></lightning-badge>
+                                            </div>
+                                            <p class="slds-text-body_small slds-text-color_weak slds-var-m-top_xx-small">
+                                                <template lwc:if={enrollment.isWaitlisted}>
+                                                    Waitlisted since&nbsp;<lightning-formatted-date-time value={enrollment.waitingSince} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>&nbsp;({enrollment.waitingDays} days)
+                                                </template>
+                                                <template lwc:elseif={enrollment.startDate}>
+                                                    Started&nbsp;<lightning-formatted-date-time value={enrollment.startDate} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
+                                                </template>
+                                            </p>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>
+                                <p class="empty-state">Not enrolled in a program</p>
+                            </template>
+                        </section>
+                    </lightning-layout-item>
+
+                    <template lwc:if={summary.isEnrolled}>
+                        <!-- Household: one list of people, guardians first with a role tag and phone -->
+                        <lightning-layout-item size="12" large-device-size="6" padding="around-small">
+                            <section>
+                                <h3 class="slds-section__title slds-theme_shade section-title">
+                                    <lightning-icon icon-name="utility:people" size="x-small" class="slds-var-m-horizontal_x-small" alternative-text=""></lightning-icon>
+                                    <span class="slds-truncate">Household</span>
+                                </h3>
+                                <template lwc:if={summary.household.hasHousehold}>
+                                    <p class="slds-text-title_bold slds-var-p-horizontal_x-small slds-var-m-bottom_x-small">{summary.household.householdName}</p>
+                                    <ul class="slds-has-dividers_bottom-space">
+                                        <template for:each={members} for:item="member">
+                                            <li key={member.key} class="slds-item">
+                                                <div class="slds-media slds-media_center">
+                                                    <div class="slds-media__figure">
+                                                        <lightning-avatar initials={member.initials} fallback-icon-name="standard:person_account" size="small" variant="circle" alternative-text={member.name}></lightning-avatar>
+                                                    </div>
+                                                    <div class="slds-media__body">
+                                                        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                                                            <span class="slds-truncate">{member.name}</span>
+                                                            <template lwc:if={member.role}>
+                                                                <lightning-badge label={member.role}></lightning-badge>
+                                                            </template>
+                                                        </div>
+                                                        <template lwc:if={member.phone}>
+                                                            <p class="slds-text-body_small slds-text-color_weak">
+                                                                <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Phone"></lightning-icon>&nbsp;{member.phone}
+                                                            </p>
+                                                        </template>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                    <template lwc:if={noGuardian}>
+                                        <p class="empty-state">No guardian on file</p>
+                                    </template>
+                                </template>
+                                <template lwc:else>
+                                    <p class="empty-state">No household on file</p>
+                                </template>
+                            </section>
+                        </lightning-layout-item>
+
+                        <!-- Mentor and meetings -->
+                        <lightning-layout-item size="12" large-device-size="6" padding="around-small">
+                            <section>
+                                <h3 class="slds-section__title slds-theme_shade section-title">
+                                    <lightning-icon icon-name="utility:user" size="x-small" class="slds-var-m-horizontal_x-small" alternative-text=""></lightning-icon>
+                                    <span class="slds-truncate">Mentor and meetings</span>
+                                </h3>
+                                <template lwc:if={notInMentoring}>
+                                    <p class="empty-state">Not enrolled in One-to-One Mentoring</p>
+                                </template>
+                                <template lwc:else>
+                                    <div class="slds-form-element slds-form-element_readonly">
+                                        <span class="slds-form-element__label">Mentor</span>
+                                        <div class="slds-form-element__control">
+                                            <template lwc:if={summary.mentor.hasActiveMentor}>
+                                                <div class="slds-form-element__static">{summary.mentor.mentorName}</div>
+                                            </template>
+                                            <template lwc:else>
+                                                <div class="slds-form-element__static slds-text-color_weak">No active mentor</div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <template lwc:if={summary.mentor.matchStartDate}>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">Matched since</span>
+                                            <div class="slds-form-element__control">
+                                                <div class="slds-form-element__static">
+                                                    <lightning-formatted-date-time value={summary.mentor.matchStartDate} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <div class="slds-form-element slds-form-element_readonly">
+                                        <span class="slds-form-element__label">Last meeting</span>
+                                        <div class="slds-form-element__control">
+                                            <template lwc:if={summary.mentor.hasMeeting}>
+                                                <div class="slds-form-element__static">
+                                                    <lightning-formatted-date-time value={summary.mentor.lastMeetingDate} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
+                                                    <span class="slds-text-color_weak">&nbsp;({daysAgoText})&nbsp;·&nbsp;<lightning-formatted-number value={summary.mentor.lastMeetingHours} maximum-fraction-digits="1"></lightning-formatted-number>&nbsp;h</span>
+                                                </div>
+                                            </template>
+                                            <template lwc:else>
+                                                <div class="slds-form-element__static slds-text-color_weak">No meeting recorded</div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <template lwc:if={hasEarlierMeetings}>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">Earlier meetings</span>
+                                            <div class="slds-form-element__control">
+                                                <ul class="slds-form-element__static slds-list_horizontal slds-has-dividers_left">
+                                                    <template for:each={earlierMeetings} for:item="meeting">
+                                                        <li key={meeting.key} class="slds-item">
+                                                            <lightning-formatted-date-time value={meeting.value} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </template>
+                            </section>
+                        </lightning-layout-item>
+
+                        <!-- Study Hall this term -->
+                        <lightning-layout-item size="12" large-device-size="6" padding="around-small">
+                            <section>
+                                <h3 class="slds-section__title slds-theme_shade section-title">
+                                    <lightning-icon icon-name="utility:event" size="x-small" class="slds-var-m-horizontal_x-small" alternative-text=""></lightning-icon>
+                                    <span class="slds-truncate">Study Hall this term</span>
+                                </h3>
+                                <template lwc:if={summary.studyHall.isEnrolled}>
+                                    <template lwc:if={summary.studyHall.hasStartedSession}>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">Last Saturday</span>
+                                            <div class="slds-form-element__control">
+                                                <div class="slds-form-element__static slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                                                    <lightning-formatted-date-time value={summary.studyHall.lastSessionDate} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
+                                                    <lightning-badge label={attendanceLabel} class={attendanceBadgeClass}></lightning-badge>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">{termLabel}</span>
+                                            <div class="slds-form-element__control">
+                                                <div class="slds-form-element__static">
+                                                    <span class="slds-text-title_bold">{summary.studyHall.attendedCount} of {summary.studyHall.totalSessions}</span>
+                                                    <span class="slds-text-color_weak">&nbsp;Saturdays attended</span>
+                                                    <lightning-progress-bar value={attendancePercent} size="small" class="slds-var-m-top_x-small"
+                                                        aria-label="Saturdays attended this term"></lightning-progress-bar>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template lwc:else>
+                                        <p class="empty-state">No Study Hall session has taken place yet this term</p>
+                                    </template>
+                                </template>
+                                <template lwc:else>
+                                    <p class="empty-state">Not enrolled in Study Hall</p>
+                                </template>
+                            </section>
+                        </lightning-layout-item>
+                    </template>
+                </lightning-layout>
+            </template>
+        </div>
+    </lightning-card>
+</template>
