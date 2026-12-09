@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <description>Start = 9 January from the kickoff call. End date is an assumption (matches run September to June), to confirm with Northgate.</description>
+    <label>Spring 2027</label>
+    <protected>false</protected>
+    <values>
+        <field>Start_Date__c</field>
+        <value xsi:type="xsd:date">2027-01-09</value>
+    </values>
+    <values>
+        <field>End_Date__c</field>
+        <value xsi:type="xsd:date">2027-06-12</value>
+    </values>
+</CustomMetadata>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>School terms used by the youth summary to decide which Study Hall sessions count as "this term".</description>
+    <label>School Term</label>
+    <pluralLabel>School Terms</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>
